@@ -22,6 +22,8 @@ root=$(project_root "${cwd:-$PWD}")
 kind=$(task_kind "$root" check)
 [ -n "$kind" ] || exit 0
 git -C "$root" rev-parse --git-dir >/dev/null 2>&1 || exit 0
+# Kept in the git dir, so pausing one checkout is never committed.
+[ -e "$(git -C "$root" rev-parse --absolute-git-dir)/static-checks-stop-paused" ] && exit 0
 
 # The working tree as a tree object, staged through a scratch index so the real one is untouched.
 working_tree() {

@@ -192,6 +192,15 @@ test_a_new_turn_resets_the_attempts() {
     assertEquals block "$(stop | jq --raw-output .decision)"
 }
 
+test_a_project_paused_by_its_git_dir_marker_is_not_checked() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    touch "$project/.git/static-checks-stop-paused"
+    echo change >"$project/src/new.ts"
+    assertEquals '' "$(stop)"
+    assertFalse 'check ran on a paused project' "[ -f '$log' ]"
+}
+
 test_a_project_without_a_check_task_is_left_alone() {
     tasks lint-file true
     committed

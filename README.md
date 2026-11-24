@@ -33,6 +33,8 @@ The `Stop` hook skips the check when the working tree, untracked files included,
 
 It blocks at most three times in a row. A failure Claude can't fix, such as a stopped database, then ends the turn with a warning to you instead of a loop.
 
+To pause the `Stop` hook in one checkout, such as while a known failure waits on other work, create `static-checks-stop-paused` in its git dir: `touch "$(git rev-parse --absolute-git-dir)/static-checks-stop-paused"`. Delete the file to resume. It is never committed, and the `PostToolUse` hook keeps running.
+
 ## Install
 
 Point hooks in `~/.claude/settings.json` at the scripts in a clone, as the hooks table above lists them: `bash "$HOME/projects/claude/static-checks/scripts/lint-edited-file.sh"` for `PostToolUse` (matcher `Edit|Write|MultiEdit|NotebookEdit`, timeout 120), `check-before-stop.sh` for `Stop` (timeout 900) and `baseline-reminder.sh` for `SessionStart`. Changes to the scripts then apply at once.
