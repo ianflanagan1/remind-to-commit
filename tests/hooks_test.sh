@@ -205,20 +205,20 @@ test_a_typescript_project_without_the_baseline_is_pointed_at_it() {
     echo '{"name":"x","devDependencies":{"eslint":"^10"}}' >"$project/package.json"
     echo '{}' >"$project/tsconfig.json"
     out=$(start)
-    assertContains "$out" '@ianflanagan1/ts-baseline'
+    assertContains "$out" '@ianflanagan1/ts-ianf-strict-baseline'
     # shellcheck disable=SC2016 # the backticks are literal
     assertContains "$out" 'no `lint-file` task'
     assertContains "$out" 'do not add them unasked'
 }
 
 test_a_typescript_project_on_the_baseline_gets_no_reminder() {
-    echo '{"name":"x","devDependencies":{"@ianflanagan1/ts-baseline":"^0.1.0"}}' >"$project/package.json"
+    echo '{"name":"x","devDependencies":{"@ianflanagan1/ts-ianf-strict-baseline":"^0.1.0"}}' >"$project/package.json"
     echo '{}' >"$project/tsconfig.json"
     assertEquals '' "$(start)"
 }
 
 test_the_baseline_package_itself_gets_no_reminder() {
-    echo '{"name":"@ianflanagan1/ts-baseline"}' >"$project/package.json"
+    echo '{"name":"@ianflanagan1/ts-ianf-strict-baseline"}' >"$project/package.json"
     echo '{}' >"$project/tsconfig.json"
     assertEquals '' "$(start)"
 }

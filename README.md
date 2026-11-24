@@ -8,7 +8,7 @@ It runs only what the project defines, as [Task](https://taskfile.dev) tasks in 
 |---|---|---|
 | `PostToolUse` | after each Edit, Write, MultiEdit or NotebookEdit | Runs `devbox run -- task lint-file -- <file>` in the project holding the file. On failure, Claude is shown the output (exit 2) and fixes it before going on. |
 | `Stop` | when Claude is about to finish a turn | Runs `devbox run -- task check`. On failure, Claude is sent back with the last 80 lines of output. |
-| `SessionStart` | at the start of a session | Tells Claude when the project is missing the shared baseline ([`@ianflanagan1/ts-baseline`](https://github.com/ianflanagan1/ts-baseline) for TypeScript), so it can offer to add it. It never changes the project. |
+| `SessionStart` | at the start of a session | Tells Claude when the project is missing the shared baseline ([`@ianflanagan1/ts-ianf-strict-baseline`](https://github.com/ianflanagan1/ts-ianf-strict-baseline) for TypeScript), so it can offer to add it. It never changes the project. |
 
 A project without a `lint-file` or `check` task is left alone by that hook. Until every project has moved to a Taskfile, a project without one still has its `lint-file` and `check` devbox scripts run instead.
 

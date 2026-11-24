@@ -10,11 +10,11 @@ cwd=$(jq --raw-output '.cwd // empty')
 dir=${cwd:-$PWD}
 notes=()
 
-# A TypeScript project uses @ianflanagan1/ts-baseline unless it is that package.
+# A TypeScript project uses @ianflanagan1/ts-ianf-strict-baseline unless it is that package.
 if [ -f "$dir/package.json" ] && [ -f "$dir/tsconfig.json" ]; then
-    if ! jq --exit-status '.name == "@ianflanagan1/ts-baseline" or (.devDependencies // {} | has("@ianflanagan1/ts-baseline"))' \
+    if ! jq --exit-status '.name == "@ianflanagan1/ts-ianf-strict-baseline" or (.devDependencies // {} | has("@ianflanagan1/ts-ianf-strict-baseline"))' \
         "$dir/package.json" >/dev/null 2>&1; then
-        notes+=("It is a TypeScript project without @ianflanagan1/ts-baseline, the shared ESLint, tsconfig and Prettier settings whose \`ts-baseline verify\` keeps it from drifting (https://github.com/ianflanagan1/ts-baseline).")
+        notes+=("It is a TypeScript project without @ianflanagan1/ts-ianf-strict-baseline, the shared ESLint, tsconfig and Prettier settings whose \`ts-ianf-strict-baseline verify\` keeps it from drifting (https://github.com/ianflanagan1/ts-ianf-strict-baseline).")
     fi
 fi
 
