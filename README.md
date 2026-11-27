@@ -8,6 +8,7 @@ It runs only what the project defines, as [Task](https://taskfile.dev) tasks in 
 |---|---|---|
 | `PostToolUse` | after each Edit, Write, MultiEdit or NotebookEdit | Runs `devbox run -- task lint-file -- <file>` in the project holding the file. On failure, Claude is shown the output (exit 2) and fixes it before going on. |
 | `Stop` | when Claude is about to finish a turn | Runs `devbox run -- task check`. On failure, Claude is sent back with the last 80 lines of output. |
+| `UserPromptSubmit` | when a turn starts | Records the working tree, so the `Stop` hook can tell what the turn changed from what was uncommitted before it. |
 | `SessionStart` | at the start of a session | Tells Claude when the project is missing the shared baseline ([`@ianflanagan1/ts-ianf-strict-baseline`](https://github.com/ianflanagan1/ts-ianf-strict-baseline) for TypeScript), so it can offer to add it. It never changes the project. |
 
 A project without a `lint-file` or `check` task is left alone by that hook. Until every project has moved to a Taskfile, a project without one still has its `lint-file` and `check` devbox scripts run instead.
@@ -29,15 +30,15 @@ A project without a `lint-file` or `check` task is left alone by that hook. Unti
 
 ## Not checking twice
 
-The `Stop` hook skips the check when the working tree, untracked files included, matches `HEAD` or the last tree that passed, so a turn that changed nothing costs nothing. It works this out with a scratch git index, leaving the real one alone; outside a git repo it doesn't run.
+The `Stop` hook skips the check when the working tree, untracked files included, matches `HEAD`, the last tree that passed, or the tree as the turn started, so a turn that changed nothing costs nothing, even with your own uncommitted work in the checkout. It works this out with a scratch git index, leaving the real one alone; outside a git repo it doesn't run.
 
-It blocks at most three times in a row. A failure Claude can't fix, such as a stopped database, then ends the turn with a warning to you instead of a loop.
+It never runs the check twice on one tree: when Claude is sent back and changes nothing, the turn ends with a warning to you rather than another run. It blocks at most three times in a row. A failure Claude can't fix, such as a stopped database, then ends the turn with a warning to you instead of a loop.
 
 To pause the `Stop` hook in one checkout, such as while a known failure waits on other work, create `static-checks-stop-paused` in its git dir: `touch "$(git rev-parse --absolute-git-dir)/static-checks-stop-paused"`. Delete the file to resume. It is never committed, and the `PostToolUse` hook keeps running.
 
 ## Install
 
-Point hooks in `~/.claude/settings.json` at the scripts in a clone, as the hooks table above lists them: `bash "$HOME/projects/claude/static-checks/scripts/lint-edited-file.sh"` for `PostToolUse` (matcher `Edit|Write|MultiEdit|NotebookEdit`, timeout 120), `check-before-stop.sh` for `Stop` (timeout 900) and `baseline-reminder.sh` for `SessionStart`. Changes to the scripts then apply at once.
+Point hooks in `~/.claude/settings.json` at the scripts in a clone, as the hooks table above lists them: `bash "$HOME/projects/claude/static-checks/scripts/lint-edited-file.sh"` for `PostToolUse` (matcher `Edit|Write|MultiEdit|NotebookEdit`, timeout 120), `check-before-stop.sh` for `Stop` (timeout 900), `record-turn-start.sh` for `UserPromptSubmit` and `baseline-reminder.sh` for `SessionStart`. Changes to the scripts then apply at once.
 
 Or install it as a plugin:
 

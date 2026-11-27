@@ -6,6 +6,11 @@
         "hooks": [{ "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/lint-edited-file.sh\"", "timeout": 120 }]
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [{ "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/record-turn-start.sh\"" }]
+      }
+    ],
     "Stop": [
       {
         "hooks": [{ "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/check-before-stop.sh\"", "timeout": 900 }]

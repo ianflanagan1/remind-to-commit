@@ -1,10 +1,11 @@
 #!/bin/sh
-# Behaviour of the three hooks, against throwaway projects using real devbox, Task and git. Run with `devbox run -- task test`.
+# Behaviour of the hooks, against throwaway projects using real devbox, Task and git. Run with `devbox run -- task test`.
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 lint_hook=$root/scripts/lint-edited-file.sh
 stop_hook=$root/scripts/check-before-stop.sh
 start_hook=$root/scripts/baseline-reminder.sh
+prompt_hook=$root/scripts/record-turn-start.sh
 
 setUp() {
     work=$(mktemp --directory)
@@ -52,7 +53,13 @@ edit() {
 }
 
 stop() {
-    jq --null-input --arg d "$project" --argjson a "${1:-false}" '{hook_event_name:"Stop",cwd:$d,stop_hook_active:$a}' | bash "$stop_hook"
+    jq --null-input --arg d "$project" --argjson a "${1:-false}" \
+        '{hook_event_name:"Stop",session_id:"s1",cwd:$d,stop_hook_active:$a}' | bash "$stop_hook"
+}
+
+# prompt: the user sends a prompt, starting a turn.
+prompt() {
+    jq --null-input --arg d "$project" '{hook_event_name:"UserPromptSubmit",session_id:"s1",cwd:$d}' | bash "$prompt_hook"
 }
 
 start() {
@@ -174,8 +181,11 @@ test_a_check_claude_cannot_fix_stops_blocking_and_warns_the_user() {
     committed
     echo change >"$project/src/new.ts"
     stop >/dev/null
+    echo fix1 >>"$project/src/new.ts"
     stop true >/dev/null
+    echo fix2 >>"$project/src/new.ts"
     stop true >/dev/null
+    echo fix3 >>"$project/src/new.ts"
     out=$(stop true)
     assertEquals null "$(printf '%s' "$out" | jq --raw-output .decision)"
     assertContains "$(printf '%s' "$out" | jq --raw-output .systemMessage)" 'still fails after 3 attempts'
@@ -186,10 +196,52 @@ test_a_new_turn_resets_the_attempts() {
     committed
     echo change >"$project/src/new.ts"
     stop >/dev/null
+    echo fix1 >>"$project/src/new.ts"
     stop true >/dev/null
+    echo fix2 >>"$project/src/new.ts"
     stop true >/dev/null
+    echo fix3 >>"$project/src/new.ts"
     stop true >/dev/null
+    echo fix4 >>"$project/src/new.ts"
     assertEquals block "$(stop | jq --raw-output .decision)"
+}
+
+test_a_turn_that_changed_nothing_is_not_checked_despite_uncommitted_work_from_before_it() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    echo work in progress >"$project/src/new.ts"
+    prompt
+    assertEquals '' "$(stop)"
+    assertFalse 'check ran on a turn that changed nothing' "[ -f '$log' ]"
+}
+
+test_a_turn_that_changed_files_is_checked_with_the_uncommitted_work_from_before_it() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    echo work in progress >"$project/src/new.ts"
+    prompt
+    echo change >"$project/src/other.ts"
+    assertEquals block "$(stop | jq --raw-output .decision)"
+}
+
+test_a_turn_started_in_another_session_does_not_hide_this_ones_changes() {
+    tasks check "echo ran >> $log"
+    committed
+    echo change >"$project/src/new.ts"
+    jq --null-input --arg d "$project" '{session_id:"s2",cwd:$d}' | bash "$prompt_hook"
+    stop >/dev/null
+    assertTrue 'check skipped by a turn started in another session' "[ -f '$log' ]"
+}
+
+test_a_tree_that_failed_is_not_checked_again_and_the_user_is_warned() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    echo change >"$project/src/new.ts"
+    stop >/dev/null
+    out=$(stop true)
+    assertEquals 1 "$(wc -l <"$log" | tr -d ' ')"
+    assertEquals null "$(printf '%s' "$out" | jq --raw-output .decision)"
+    assertContains "$(printf '%s' "$out" | jq --raw-output .systemMessage)" 'nothing has changed since it last ran'
 }
 
 test_a_project_paused_by_its_git_dir_marker_is_not_checked() {

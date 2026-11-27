@@ -62,3 +62,26 @@ require_tools() {
         fi
     done
 }
+
+# state_file root session suffix: where the hooks keep what they know about root between runs. A suffix that belongs
+# to one turn takes the session too, so two sessions in one checkout don't read each other's.
+state_file() {
+    dir=${STATIC_CHECKS_STATE_DIR:-${TMPDIR:-/tmp}/static-checks}
+    mkdir -p "$dir"
+    key=$(printf '%s' "$1" | cksum | cut -d' ' -f1)
+    if [ -n "$2" ]; then
+        printf '%s/%s.%s.%s\n' "$dir" "$key" "$2" "$3"
+    else
+        printf '%s/%s.%s\n' "$dir" "$key" "$3"
+    fi
+}
+
+# working_tree root: root's working tree, untracked files included, as a tree object, staged through a scratch index
+# so the real one is untouched.
+working_tree() {
+    index=$(mktemp)
+    cp "$(git -C "$1" rev-parse --absolute-git-dir)/index" "$index" 2>/dev/null
+    GIT_INDEX_FILE=$index git -C "$1" add --all >/dev/null 2>&1
+    GIT_INDEX_FILE=$index git -C "$1" write-tree
+    rm -f "$index"
+}
