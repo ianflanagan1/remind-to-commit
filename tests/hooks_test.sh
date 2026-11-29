@@ -6,6 +6,8 @@ lint_hook=$root/scripts/lint-edited-file.sh
 stop_hook=$root/scripts/check-before-stop.sh
 start_hook=$root/scripts/baseline-reminder.sh
 prompt_hook=$root/scripts/record-turn-start.sh
+before_bash_hook=$root/scripts/snapshot-before-bash.sh
+after_bash_hook=$root/scripts/mark-bash-changes.sh
 
 setUp() {
     work=$(mktemp --directory)
@@ -48,8 +50,21 @@ committed() {
     git -C "$project" -c user.name=t -c user.email=t@t commit --quiet --message init
 }
 
+# edit file [session]: Claude has edited file, in session s1 unless another is given.
 edit() {
-    jq --null-input --arg f "$1" '{hook_event_name:"PostToolUse",tool_name:"Edit",tool_input:{file_path:$f}}' | bash "$lint_hook"
+    jq --null-input --arg f "$1" --arg s "${2:-s1}" \
+        '{hook_event_name:"PostToolUse",session_id:$s,tool_name:"Edit",tool_input:{file_path:$f}}' | bash "$lint_hook"
+}
+
+# bash_call command [event]: session s1 runs command in the project through its Bash tool, with the hooks around it.
+# event is the hook that follows it: PostToolUse, or PostToolUseFailure for a command that failed.
+bash_call() {
+    jq --null-input --arg d "$project" --arg c "$1" \
+        '{hook_event_name:"PreToolUse",session_id:"s1",tool_use_id:"t1",cwd:$d,tool_name:"Bash",tool_input:{command:$c}}' |
+        bash "$before_bash_hook"
+    (cd "$project" && sh -c "$1")
+    jq --null-input --arg d "$project" --arg e "${2:-PostToolUse}" \
+        '{hook_event_name:$e,session_id:"s1",tool_use_id:"t1",cwd:$d,tool_name:"Bash"}' | bash "$after_bash_hook"
 }
 
 stop() {
@@ -129,7 +144,7 @@ test_a_file_outside_any_devbox_project_is_left_alone() {
 test_a_failing_check_sends_claude_back_with_its_output() {
     tasks check 'echo "3 tests failed"; exit 1'
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     out=$(stop)
     assertEquals block "$(printf '%s' "$out" | jq --raw-output .decision)"
     assertContains "$(printf '%s' "$out" | jq --raw-output .reason)" '3 tests failed'
@@ -138,14 +153,14 @@ test_a_failing_check_sends_claude_back_with_its_output() {
 test_a_passing_check_lets_claude_finish() {
     tasks check true
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     assertEquals '' "$(stop)"
 }
 
 test_a_failing_check_devbox_script_sends_claude_back_with_its_output() {
     devbox_scripts '{"check":"echo \"3 tests failed\"; exit 1"}'
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     assertContains "$(stop | jq --raw-output .reason)" '3 tests failed'
 }
 
@@ -159,7 +174,7 @@ test_an_unchanged_working_tree_is_not_checked() {
 test_a_tree_that_already_passed_is_not_checked_again() {
     tasks check "echo ran >> $log"
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     stop >/dev/null
     stop >/dev/null
     assertEquals 1 "$(wc -l <"$log" | tr -d ' ')"
@@ -171,7 +186,7 @@ test_a_tree_that_already_passed_is_not_checked_again() {
 test_checking_leaves_the_real_index_untouched() {
     tasks check true
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     stop >/dev/null
     assertEquals '?? src/new.ts' "$(git -C "$project" status --porcelain --untracked-files=all)"
 }
@@ -179,7 +194,7 @@ test_checking_leaves_the_real_index_untouched() {
 test_a_check_claude_cannot_fix_stops_blocking_and_warns_the_user() {
     tasks check 'exit 1'
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     stop >/dev/null
     echo fix1 >>"$project/src/new.ts"
     stop true >/dev/null
@@ -194,7 +209,7 @@ test_a_check_claude_cannot_fix_stops_blocking_and_warns_the_user() {
 test_a_new_turn_resets_the_attempts() {
     tasks check 'exit 1'
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     stop >/dev/null
     echo fix1 >>"$project/src/new.ts"
     stop true >/dev/null
@@ -220,14 +235,14 @@ test_a_turn_that_changed_files_is_checked_with_the_uncommitted_work_from_before_
     committed
     echo work in progress >"$project/src/new.ts"
     prompt
-    echo change >"$project/src/other.ts"
+    bash_call 'echo change >src/other.ts'
     assertEquals block "$(stop | jq --raw-output .decision)"
 }
 
 test_a_turn_started_in_another_session_does_not_hide_this_ones_changes() {
     tasks check "echo ran >> $log"
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     jq --null-input --arg d "$project" '{session_id:"s2",cwd:$d}' | bash "$prompt_hook"
     stop >/dev/null
     assertTrue 'check skipped by a turn started in another session' "[ -f '$log' ]"
@@ -236,7 +251,7 @@ test_a_turn_started_in_another_session_does_not_hide_this_ones_changes() {
 test_a_tree_that_failed_is_not_checked_again_and_the_user_is_warned() {
     tasks check "echo ran >> $log; exit 1"
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     stop >/dev/null
     out=$(stop true)
     assertEquals 1 "$(wc -l <"$log" | tr -d ' ')"
@@ -244,11 +259,71 @@ test_a_tree_that_failed_is_not_checked_again_and_the_user_is_warned() {
     assertContains "$(printf '%s' "$out" | jq --raw-output .systemMessage)" 'nothing has changed since it last ran'
 }
 
+test_a_turn_whose_only_changes_came_from_another_session_is_not_checked() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    prompt
+    echo change >"$project/src/new.ts"
+    edit "$project/src/new.ts" s2
+    assertEquals '' "$(stop)"
+    assertFalse 'check ran on changes this session did not make' "[ -f '$log' ]"
+}
+
+test_an_edit_gets_the_turn_checked() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    prompt
+    echo change >"$project/src/new.ts"
+    edit "$project/src/new.ts"
+    assertEquals block "$(stop | jq --raw-output .decision)"
+}
+
+test_a_bash_command_that_changes_nothing_does_not_get_the_turn_checked() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    prompt
+    bash_call 'cat src/../Taskfile.yml >/dev/null'
+    echo change >"$project/src/new.ts"
+    assertEquals '' "$(stop)"
+    assertFalse 'check ran after a command that changed nothing' "[ -f '$log' ]"
+}
+
+test_a_bash_command_that_failed_after_changing_files_gets_the_turn_checked() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    prompt
+    bash_call 'echo change >src/new.ts; exit 1' PostToolUseFailure
+    assertEquals block "$(stop | jq --raw-output .decision)"
+}
+
+test_a_bash_command_run_in_the_background_gets_the_turn_checked() {
+    tasks check "echo ran >> $log; exit 1"
+    committed
+    prompt
+    jq --null-input --arg d "$project" \
+        '{session_id:"s1",tool_use_id:"t1",cwd:$d,tool_name:"Bash",tool_input:{command:"x",run_in_background:true}}' |
+        bash "$before_bash_hook"
+    echo change >"$project/src/new.ts"
+    assertEquals block "$(stop | jq --raw-output .decision)"
+}
+
+test_changes_from_an_earlier_turn_do_not_get_a_later_one_checked() {
+    tasks check "echo ran >> $log"
+    committed
+    prompt
+    bash_call 'echo change >src/new.ts'
+    stop >/dev/null
+    prompt
+    echo more >>"$project/src/new.ts"
+    stop >/dev/null
+    assertEquals 1 "$(wc -l <"$log" | tr -d ' ')"
+}
+
 test_a_project_paused_by_its_git_dir_marker_is_not_checked() {
     tasks check "echo ran >> $log; exit 1"
     committed
     touch "$project/.git/static-checks-stop-paused"
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     assertEquals '' "$(stop)"
     assertFalse 'check ran on a paused project' "[ -f '$log' ]"
 }
@@ -256,7 +331,7 @@ test_a_project_paused_by_its_git_dir_marker_is_not_checked() {
 test_a_project_without_a_check_task_is_left_alone() {
     tasks lint-file true
     committed
-    echo change >"$project/src/new.ts"
+    bash_call 'echo change >src/new.ts'
     assertEquals '' "$(stop)"
 }
 

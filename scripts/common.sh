@@ -66,14 +66,26 @@ require_tools() {
 # state_file root session suffix: where the hooks keep what they know about root between runs. A suffix that belongs
 # to one turn takes the session too, so two sessions in one checkout don't read each other's.
 state_file() {
-    dir=${STATIC_CHECKS_STATE_DIR:-${TMPDIR:-/tmp}/static-checks}
-    mkdir -p "$dir"
+    dir=$(state_dir)
     key=$(printf '%s' "$1" | cksum | cut -d' ' -f1)
     if [ -n "$2" ]; then
         printf '%s/%s.%s.%s\n' "$dir" "$key" "$2" "$3"
     else
         printf '%s/%s.%s\n' "$dir" "$key" "$3"
     fi
+}
+
+# state_dir: the directory the hooks keep their state in, made if missing.
+state_dir() {
+    dir=${STATIC_CHECKS_STATE_DIR:-${TMPDIR:-/tmp}/static-checks}
+    mkdir -p "$dir"
+    printf '%s\n' "$dir"
+}
+
+# mark_changed root session: records that this session changed files in root during the current turn, so the Stop
+# hook checks it. Another session's changes in a shared checkout never set it.
+mark_changed() {
+    : >"$(state_file "$1" "$2" changed)"
 }
 
 # working_tree root: root's working tree, untracked files included, as a tree object, staged through a scratch index

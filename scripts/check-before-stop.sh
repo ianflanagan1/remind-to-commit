@@ -2,7 +2,10 @@
 # Stop hook: runs the project's `check` task before Claude finishes a turn that changed files, and sends
 # Claude back to fix what fails. A project without a `check` task is left alone.
 #
-# It skips the check when the working tree, untracked files included, matches HEAD, the last tree that passed, or the
+# It checks only a turn in which this session changed files in the project: through Edit, Write, MultiEdit or
+# NotebookEdit (marked by lint-edited-file.sh) or through a Bash command that changed the working tree (marked by
+# mark-bash-changes.sh). So in a checkout shared by several sessions, a turn that only reads isn't checked, nor sent
+# back over another session's half-finished work. It also skips the check when the working tree, untracked files included, matches HEAD, the last tree that passed, or the
 # tree as the turn started (recorded by record-turn-start.sh), so a turn that changed nothing costs nothing, even
 # with uncommitted work from before it. It never runs the check twice on one tree: a tree that just failed ends the
 # turn with a warning to the user. It blocks at most $max_attempts times in a row, so a failure Claude can't fix (a
@@ -24,6 +27,7 @@ root=$(project_root "${cwd:-$PWD}")
 git -C "$root" rev-parse --git-dir >/dev/null 2>&1 || exit 0
 # Kept in the git dir, so pausing one checkout is never committed.
 [ -e "$(git -C "$root" rev-parse --absolute-git-dir)/static-checks-stop-paused" ] && exit 0
+[ -e "$(state_file "$root" "$session" changed)" ] || exit 0
 
 passed_file=$(state_file "$root" "" passed)
 failed_file=$(state_file "$root" "" failed)
