@@ -4,7 +4,6 @@
 root=$(cd "$(dirname "$0")/.." && pwd)
 lint_hook=$root/scripts/lint-edited-file.sh
 stop_hook=$root/scripts/check-before-stop.sh
-start_hook=$root/scripts/baseline-reminder.sh
 prompt_hook=$root/scripts/record-turn-start.sh
 before_bash_hook=$root/scripts/snapshot-before-bash.sh
 after_bash_hook=$root/scripts/mark-bash-changes.sh
@@ -75,10 +74,6 @@ stop() {
 # prompt: the user sends a prompt, starting a turn.
 prompt() {
     jq --null-input --arg d "$project" '{hook_event_name:"UserPromptSubmit",session_id:"s1",cwd:$d}' | bash "$prompt_hook"
-}
-
-start() {
-    jq --null-input --arg d "$project" '{hook_event_name:"SessionStart",cwd:$d}' | bash "$start_hook"
 }
 
 # --- lint on edit
@@ -335,33 +330,19 @@ test_a_project_without_a_check_task_is_left_alone() {
     assertEquals '' "$(stop)"
 }
 
-# --- reminder at session start
+# --- projects that run their checks from a git pre-commit hook
 
-test_a_typescript_project_without_the_baseline_is_pointed_at_it() {
-    echo '{"name":"x","devDependencies":{"eslint":"^10"}}' >"$project/package.json"
-    echo '{}' >"$project/tsconfig.json"
-    out=$(start)
-    assertContains "$out" '@ianflanagan1/ts-ianf-strict-baseline'
-    # shellcheck disable=SC2016 # the backticks are literal
-    assertContains "$out" 'no `lint-file` task'
-    assertContains "$out" 'do not add them unasked'
-}
-
-test_a_typescript_project_on_the_baseline_gets_no_reminder() {
-    echo '{"name":"x","devDependencies":{"@ianflanagan1/ts-ianf-strict-baseline":"^0.1.0"}}' >"$project/package.json"
-    echo '{}' >"$project/tsconfig.json"
-    assertEquals '' "$(start)"
-}
-
-test_the_baseline_package_itself_gets_no_reminder() {
-    echo '{"name":"@ianflanagan1/ts-ianf-strict-baseline"}' >"$project/package.json"
-    echo '{}' >"$project/tsconfig.json"
-    assertEquals '' "$(start)"
-}
-
-test_a_project_in_another_language_gets_no_reminder() {
-    echo '{}' >"$project/composer.json"
-    assertEquals '' "$(start)"
+test_a_project_with_a_pre_commit_task_is_left_alone_by_every_hook() {
+    tasks pre-commit true lint-file "echo lint-file >> $log; exit 1" check "echo check >> $log; exit 1"
+    committed
+    prompt
+    echo x >"$project/src/a.ts"
+    edit "$project/src/a.ts" 2>/dev/null
+    assertEquals 0 $?
+    bash_call 'echo change >src/new.ts'
+    assertEquals '' "$(stop)"
+    assertFalse 'a task ran in a project with a pre-commit task' "[ -f '$log' ]"
+    assertEquals 'the hooks kept state for a project with a pre-commit task' '' "$(ls "$STATIC_CHECKS_STATE_DIR" 2>/dev/null)"
 }
 
 # shellcheck disable=SC1090

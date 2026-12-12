@@ -31,11 +31,6 @@
       {
         "hooks": [{ "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/check-before-stop.sh\"", "timeout": 900 }]
       }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [{ "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/baseline-reminder.sh\"" }]
-      }
     ]
   }
 }

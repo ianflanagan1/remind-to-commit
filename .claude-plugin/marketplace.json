@@ -1,6 +1,6 @@
 {
   "name": "static-checks",
-  "description": "Hooks that run a project's own static checks: lint-file on each edited file, check before Claude finishes, and a note when a project lacks the shared baseline.",
+  "description": "Hooks that run a project's own static checks: lint-file on each edited file, and check before Claude finishes.",
   "owner": {
     "name": "Ian Flanagan"
   },
@@ -8,7 +8,7 @@
     {
       "name": "static-checks",
       "source": "./",
-      "description": "Hooks that run a project's own static checks: lint-file on each edited file, check before Claude finishes, and a note when a project lacks the shared baseline."
+      "description": "Hooks that run a project's own static checks: lint-file on each edited file, and check before Claude finishes."
     }
   ]
 }

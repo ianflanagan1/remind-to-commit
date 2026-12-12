@@ -40,6 +40,12 @@ task_kind() {
     fi
 }
 
+# runs_checks_on_commit root: whether root's Taskfile has a `pre-commit` task. Such a project runs its checks from a
+# git pre-commit hook instead, so every hook here leaves it alone.
+runs_checks_on_commit() {
+    [ "$(task_kind "$1" pre-commit)" = task ]
+}
+
 # run_task root kind name args...: runs a task, of the kind task_kind found, from the project root through devbox,
 # dropping devbox's own "Info:" lines and the error line it adds when the task fails.
 run_task() {

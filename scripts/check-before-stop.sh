@@ -1,6 +1,7 @@
 #!/bin/bash
 # Stop hook: runs the project's `check` task before Claude finishes a turn that changed files, and sends
-# Claude back to fix what fails. A project without a `check` task is left alone.
+# Claude back to fix what fails. A project without a `check` task is left alone. So is one with a `pre-commit` task, which
+# runs its checks from a git hook.
 #
 # It checks only a turn in which this session changed files in the project: through Edit, Write, MultiEdit or
 # NotebookEdit (marked by lint-edited-file.sh) or through a Bash command that changed the working tree (marked by
@@ -24,6 +25,7 @@ continuing=$(printf '%s' "$input" | jq --raw-output '.stop_hook_active // false'
 
 root=$(project_root "${cwd:-$PWD}")
 [ -n "$root" ] || exit 0
+runs_checks_on_commit "$root" && exit 0
 git -C "$root" rev-parse --git-dir >/dev/null 2>&1 || exit 0
 # Kept in the git dir, so pausing one checkout is never committed.
 [ -e "$(git -C "$root" rev-parse --absolute-git-dir)/static-checks-stop-paused" ] && exit 0

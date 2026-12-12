@@ -1,6 +1,7 @@
 #!/bin/bash
 # UserPromptSubmit hook: records the project's working tree as the turn starts, and clears the session's mark that it
-# changed files, so the Stop hook checks only a turn that changed files itself.
+# changed files, so the Stop hook checks only a turn that changed files itself. A project with a `pre-commit` task, which runs
+# its checks from a git hook, is left alone.
 
 # shellcheck source=SCRIPTDIR/common.sh
 . "$(dirname "$0")/common.sh"
@@ -15,6 +16,7 @@ rm -f "$(state_dir)/bash.$session."*
 
 root=$(project_root "${cwd:-$PWD}")
 [ -n "$root" ] || exit 0
+runs_checks_on_commit "$root" && exit 0
 git -C "$root" rev-parse --git-dir >/dev/null 2>&1 || exit 0
 
 rm -f "$(state_file "$root" "$session" changed)"

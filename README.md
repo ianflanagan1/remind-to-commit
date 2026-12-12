@@ -11,9 +11,8 @@ It runs only what the project defines, as [Task](https://taskfile.dev) tasks in 
 | `PostToolUse`, `PostToolUseFailure` | after each Bash command, whether it succeeded or failed | Marks the project as changed by this session when the working tree differs from before the command. |
 | `Stop` | when Claude is about to finish a turn | Runs `devbox run -- task check` if this session changed the project during the turn. On failure, Claude is sent back with the last 80 lines of output. |
 | `UserPromptSubmit` | when a turn starts | Clears the session's changed mark and records the working tree, so the `Stop` hook can tell what the turn changed from what was uncommitted before it. |
-| `SessionStart` | at the start of a session | Tells Claude when the project is missing the shared baseline ([`@ianflanagan1/ts-ianf-strict-baseline`](https://github.com/ianflanagan1/ts-ianf-strict-baseline) for TypeScript), so it can offer to add it. It never changes the project. |
 
-A project without a `lint-file` or `check` task is left alone by that hook. Until every project has moved to a Taskfile, a project without one still has its `lint-file` and `check` devbox scripts run instead.
+A project without a `lint-file` or `check` task is left alone by that hook. A project whose Taskfile has a `pre-commit` task is left alone by every hook: it runs its checks from a git pre-commit hook instead, so checking it here too would run them twice. This lets projects move to a pre-commit hook one at a time. Until every project has moved to a Taskfile, a project without one still has its `lint-file` and `check` devbox scripts run instead.
 
 ## The tasks a project defines
 
@@ -42,7 +41,7 @@ To pause the `Stop` hook in one checkout, such as while a known failure waits on
 
 ## Install
 
-Point hooks in `~/.claude/settings.json` at the scripts in a clone, as the hooks table above lists them: `bash "$HOME/projects/claude/static-checks/scripts/lint-edited-file.sh"` for `PostToolUse` (matcher `Edit|Write|MultiEdit|NotebookEdit`, timeout 120), `snapshot-before-bash.sh` for `PreToolUse` (matcher `Bash`), `mark-bash-changes.sh` for both `PostToolUse` and `PostToolUseFailure` (matcher `Bash`), `check-before-stop.sh` for `Stop` (timeout 900), `record-turn-start.sh` for `UserPromptSubmit` and `baseline-reminder.sh` for `SessionStart`. Changes to the scripts then apply at once.
+Point hooks in `~/.claude/settings.json` at the scripts in a clone, as the hooks table above lists them: `bash "$HOME/projects/claude/static-checks/scripts/lint-edited-file.sh"` for `PostToolUse` (matcher `Edit|Write|MultiEdit|NotebookEdit`, timeout 120), `snapshot-before-bash.sh` for `PreToolUse` (matcher `Bash`), `mark-bash-changes.sh` for both `PostToolUse` and `PostToolUseFailure` (matcher `Bash`), `check-before-stop.sh` for `Stop` (timeout 900) and `record-turn-start.sh` for `UserPromptSubmit`. Changes to the scripts then apply at once.
 
 Or install it as a plugin:
 
