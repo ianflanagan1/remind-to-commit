@@ -332,7 +332,24 @@ test_a_project_without_a_check_task_is_left_alone() {
 
 # --- projects that run their checks from a git pre-commit hook
 
-test_a_project_with_a_pre_commit_task_is_left_alone_by_every_hook() {
+# commit_all: commits everything in the repository given, the project by default, as Claude does once its work passes.
+commit_all() {
+    git -C "${1:-$project}" add --all
+    git -C "${1:-$project}" -c user.name=t -c user.email=t@t commit --quiet --message work
+}
+
+# other_project: makes a second project with a `pre-commit` task, beside the one the session is in, and prints its path.
+other_project() {
+    first=$project
+    project=$work/other
+    mkdir -p "$project/src"
+    tasks pre-commit true
+    committed
+    printf '%s\n' "$project"
+    project=$first
+}
+
+test_a_project_with_a_pre_commit_task_runs_neither_lint_file_nor_check() {
     tasks pre-commit true lint-file "echo lint-file >> $log; exit 1" check "echo check >> $log; exit 1"
     committed
     prompt
@@ -340,9 +357,105 @@ test_a_project_with_a_pre_commit_task_is_left_alone_by_every_hook() {
     edit "$project/src/a.ts" 2>/dev/null
     assertEquals 0 $?
     bash_call 'echo change >src/new.ts'
-    assertEquals '' "$(stop)"
+    stop >/dev/null
     assertFalse 'a task ran in a project with a pre-commit task' "[ -f '$log' ]"
-    assertEquals 'the hooks kept state for a project with a pre-commit task' '' "$(ls "$STATIC_CHECKS_STATE_DIR" 2>/dev/null)"
+}
+
+test_claude_is_sent_back_to_commit_what_it_changed() {
+    tasks pre-commit true
+    committed
+    prompt
+    bash_call 'echo change >src/new.ts'
+    out=$(stop)
+    assertEquals block "$(printf '%s' "$out" | jq --raw-output .decision)"
+    assertContains "$(printf '%s' "$out" | jq --raw-output .reason)" "$project"
+}
+
+test_claude_may_finish_once_its_changes_are_committed() {
+    tasks pre-commit true
+    committed
+    prompt
+    bash_call 'echo change >src/new.ts'
+    commit_all
+    assertEquals '' "$(stop)"
+}
+
+test_claude_is_sent_back_to_commit_only_once_a_turn() {
+    tasks pre-commit true
+    committed
+    prompt
+    bash_call 'echo change >src/new.ts'
+    stop >/dev/null
+    assertEquals '' "$(stop true)"
+}
+
+test_uncommitted_work_from_before_the_turn_does_not_send_claude_back() {
+    tasks pre-commit true
+    committed
+    echo work in progress >"$project/src/new.ts"
+    prompt
+    bash_call true
+    assertEquals '' "$(stop)"
+}
+
+test_uncommitted_work_claude_left_in_an_earlier_turn_does_not_send_it_back_again() {
+    tasks pre-commit true
+    committed
+    prompt
+    bash_call 'echo change >src/new.ts'
+    stop >/dev/null
+    stop true >/dev/null
+    prompt
+    assertEquals '' "$(stop)"
+}
+
+test_uncommitted_edits_in_another_project_send_claude_back_with_that_project_named() {
+    tasks check true
+    committed
+    other=$(other_project)
+    prompt
+    echo change >"$other/src/new.ts"
+    edit "$other/src/new.ts"
+    out=$(stop)
+    assertEquals block "$(printf '%s' "$out" | jq --raw-output .decision)"
+    assertContains "$(printf '%s' "$out" | jq --raw-output .reason)" "$other"
+}
+
+test_uncommitted_edits_by_a_subagent_do_not_send_the_main_agent_back() {
+    tasks pre-commit true
+    committed
+    prompt
+    echo change >"$project/src/new.ts"
+    jq --null-input --arg f "$project/src/new.ts" \
+        '{session_id:"s1",agent_id:"a1",tool_name:"Edit",tool_input:{file_path:$f}}' | bash "$lint_hook"
+    assertEquals '' "$(stop)"
+}
+
+test_a_subagents_edits_still_get_the_turn_checked() {
+    tasks check 'exit 1'
+    committed
+    prompt
+    echo change >"$project/src/new.ts"
+    jq --null-input --arg f "$project/src/new.ts" \
+        '{session_id:"s1",agent_id:"a1",tool_name:"Edit",tool_input:{file_path:$f}}' | bash "$lint_hook"
+    assertEquals block "$(stop | jq --raw-output .decision)"
+}
+
+test_a_paused_project_does_not_send_claude_back_to_commit() {
+    tasks pre-commit true
+    committed
+    touch "$project/.git/static-checks-stop-paused"
+    prompt
+    bash_call 'echo change >src/new.ts'
+    assertEquals '' "$(stop)"
+}
+
+test_a_project_without_a_pre_commit_task_does_not_send_claude_back_to_commit() {
+    tasks check true
+    committed
+    prompt
+    bash_call 'echo change >src/new.ts'
+    assertEquals '' "$(stop)"
 }
 
 # shellcheck disable=SC1090

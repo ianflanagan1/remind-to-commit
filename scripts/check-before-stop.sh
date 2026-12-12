@@ -1,7 +1,11 @@
 #!/bin/bash
 # Stop hook: runs the project's `check` task before Claude finishes a turn that changed files, and sends
-# Claude back to fix what fails. A project without a `check` task is left alone. So is one with a `pre-commit` task, which
-# runs its checks from a git hook.
+# Claude back to fix what fails. A project without a `check` task is left alone.
+#
+# A project with a `pre-commit` task runs its checks from a git hook when Claude commits, so here Claude is only sent
+# back to commit what it changed. That covers every such project the main agent changed this turn, not only the one the
+# session is in, since it may be working in an agent worktree or another repository. It happens once a turn: Claude
+# may have a reason not to commit, such as a question for the user, and no hook can judge that.
 #
 # It checks only a turn in which this session changed files in the project: through Edit, Write, MultiEdit or
 # NotebookEdit (marked by lint-edited-file.sh) or through a Bash command that changed the working tree (marked by
@@ -24,12 +28,23 @@ session=$(printf '%s' "$input" | jq --raw-output '.session_id // "none"')
 continuing=$(printf '%s' "$input" | jq --raw-output '.stop_hook_active // false')
 
 root=$(project_root "${cwd:-$PWD}")
+
+if [ "$continuing" != true ]; then
+    uncommitted=$(uncommitted_projects "$session")
+    if [ -n "$uncommitted" ]; then
+        # The check below then runs with stop_hook_active set, so its attempts are reset here.
+        [ -z "$root" ] || echo 0 >"$(state_file "$root" "" attempts)"
+        reason=$(printf 'This turn left uncommitted changes in:\n%s\nCommit what you changed, as one or more coherent commits. If it is unfinished, blocked or waiting on the user, or the user or a skill said not to commit it, leave it and say so. Never commit changes you did not make.' "$uncommitted")
+        jq --null-input --arg r "$reason" '{decision: "block", reason: $r}'
+        exit 0
+    fi
+fi
+
 [ -n "$root" ] || exit 0
-runs_checks_on_commit "$root" && exit 0
 git -C "$root" rev-parse --git-dir >/dev/null 2>&1 || exit 0
-# Kept in the git dir, so pausing one checkout is never committed.
-[ -e "$(git -C "$root" rev-parse --absolute-git-dir)/static-checks-stop-paused" ] && exit 0
-[ -e "$(state_file "$root" "$session" changed)" ] || exit 0
+is_paused "$root" && exit 0
+was_changed "$root" "$session" || exit 0
+runs_checks_on_commit "$root" && exit 0
 
 passed_file=$(state_file "$root" "" passed)
 failed_file=$(state_file "$root" "" failed)
@@ -37,8 +52,7 @@ attempts_file=$(state_file "$root" "" attempts)
 start_file=$(state_file "$root" "$session" start)
 
 tree=$(working_tree "$root")
-head_tree=$(git -C "$root" rev-parse --quiet --verify 'HEAD^{tree}' 2>/dev/null)
-if [ "$tree" = "$head_tree" ] || [ "$tree" = "$(cat "$passed_file" 2>/dev/null)" ] ||
+if [ "$tree" = "$(head_tree "$root")" ] || [ "$tree" = "$(cat "$passed_file" 2>/dev/null)" ] ||
     [ "$tree" = "$(cat "$start_file" 2>/dev/null)" ]; then
     exit 0
 fi

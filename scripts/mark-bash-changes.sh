@@ -10,6 +10,7 @@ command -v jq >/dev/null && command -v git >/dev/null || exit 0
 
 input=$(cat)
 session=$(printf '%s' "$input" | jq --raw-output '.session_id // "none"')
+agent=$(printf '%s' "$input" | jq --raw-output '.agent_id // empty')
 call=$(printf '%s' "$input" | jq --raw-output '.tool_use_id // "none"')
 
 before_file=$(state_dir)/bash.$session.$call
@@ -18,4 +19,4 @@ root=$(sed -n 1p "$before_file")
 before=$(sed -n 2p "$before_file")
 rm -f "$before_file"
 
-[ "$(working_tree "$root")" = "$before" ] || mark_changed "$root" "$session"
+[ "$(working_tree "$root")" = "$before" ] || mark_changed "$root" "$session" "$agent"

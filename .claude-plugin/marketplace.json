@@ -1,6 +1,6 @@
 {
   "name": "static-checks",
-  "description": "Hooks that run a project's own static checks: lint-file on each edited file, and check before Claude finishes.",
+  "description": "Hooks that run a project's own static checks: lint-file on each edited file, and check before Claude finishes. In a project that checks on commit, they have Claude commit its work instead.",
   "owner": {
     "name": "Ian Flanagan"
   },
@@ -8,7 +8,7 @@
     {
       "name": "static-checks",
       "source": "./",
-      "description": "Hooks that run a project's own static checks: lint-file on each edited file, and check before Claude finishes."
+      "description": "Hooks that run a project's own static checks: lint-file on each edited file, and check before Claude finishes. In a project that checks on commit, they have Claude commit its work instead."
     }
   ]
 }
