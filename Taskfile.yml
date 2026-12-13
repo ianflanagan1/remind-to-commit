@@ -3,7 +3,7 @@ version: '3'
 includes:
   # The agent worktree pool: task agent:start, agent:land, agent:status.
   agent:
-    taskfile: ~/projects/agent-worktrees/Taskfile.agent.yml
+    taskfile: ~/projects/go/agent-worktrees/Taskfile.agent.yml
     optional: true
 
 tasks:

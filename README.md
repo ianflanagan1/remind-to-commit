@@ -47,4 +47,4 @@ devbox run -- task check   # ShellCheck, then the shunit2 tests against throwawa
 
 Before each commit the git hook runs `task pre-commit`, which runs only ShellCheck: the tests build throwaway projects with devbox, Task and git and take about a minute, so only `task check` (and `task test`) runs them. Stage everything first (`git add -A`): the git hook refuses a commit that leaves changes unstaged or files untracked. The hooks run from this checkout in every Claude Code session, so run `task check` before committing any change to `hooks/` or `scripts/`.
 
-To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/agent-worktrees`; the other tasks work without it.
+To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/go/agent-worktrees`; the other tasks work without it.
