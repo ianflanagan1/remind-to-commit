@@ -1,8 +1,8 @@
 #!/bin/bash
 # PostToolUse and PostToolUseFailure hook for Bash: marks the project changed when the command changed its working tree
-# since snapshot-before-bash.sh recorded it, so the Stop hook checks it. A failed command counts too, since it may have
+# since snapshot-before-bash.sh recorded it, so the Stop hook looks at it. A failed command counts too, since it may have
 # written files before failing. Another session's edit made while the command runs is counted as this one's, which
-# errs towards checking.
+# errs towards sending Claude back to commit.
 
 # shellcheck source=SCRIPTDIR/common.sh
 . "$(dirname "$0")/common.sh"

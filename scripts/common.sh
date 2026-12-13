@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shared by the hooks: finding the project and the tasks it defines.
+# Shared by the hooks: finding the project, whether it runs its checks on commit, and what a session changed in it.
 
 # project_root dir: the nearest directory at or above dir holding a devbox.json, or nothing.
 project_root() {
@@ -25,39 +25,13 @@ taskfile() {
     done
 }
 
-# task_kind root name: how root defines the task: "task" in its Taskfile, "script" as a devbox script, or nothing.
-# Devbox scripts are read only until every project has moved to a Taskfile. devbox.json may hold comments, which jq
-# can't read, so a file jq rejects counts as having no scripts.
-task_kind() {
-    file=$(taskfile "$1")
-    if [ -n "$file" ]; then
-        if (cd "$1" && devbox run -- task --taskfile "$file" --list-all --json 2>/dev/null) |
-            jq --exit-status --arg t "$2" 'any(.tasks[]; .name == $t)' >/dev/null 2>&1; then
-            echo task
-        fi
-    elif jq --exit-status --arg s "$2" '.shell.scripts[$s] != null' "$1/devbox.json" >/dev/null 2>&1; then
-        echo script
-    fi
-}
-
 # runs_checks_on_commit root: whether root's Taskfile has a `pre-commit` task. Such a project runs its checks from a
-# git pre-commit hook instead, so no hook here runs any; the Stop hook asks Claude to commit what it changed.
+# git pre-commit hook, so the Stop hook asks Claude to commit what it changed there.
 runs_checks_on_commit() {
-    [ "$(task_kind "$1" pre-commit)" = task ]
-}
-
-# run_task root kind name args...: runs a task, of the kind task_kind found, from the project root through devbox,
-# dropping devbox's own "Info:" lines and the error line it adds when the task fails.
-run_task() {
-    root=$1
-    kind=$2
-    name=$3
-    shift 3
-    case $kind in
-        task) (cd "$root" && devbox run -- task --taskfile "$(taskfile "$root")" --silent "$name" -- "$@" 2>&1) ;;
-        script) (cd "$root" && devbox run "$name" "$@" 2>&1) ;;
-    esac | grep --invert-match --regexp '^Info: ' --regexp '^Error: error running script .* in Devbox: '
-    return "${PIPESTATUS[0]}"
+    file=$(taskfile "$1")
+    [ -n "$file" ] || return 1
+    (cd "$1" && devbox run -- task --taskfile "$file" --list-all --json 2>/dev/null) |
+        jq --exit-status 'any(.tasks[]; .name == "pre-commit")' >/dev/null 2>&1
 }
 
 require_tools() {
@@ -88,22 +62,17 @@ state_dir() {
     printf '%s\n' "$dir"
 }
 
-# mark_changed root session agent: records that this session changed files in root during the current turn, so the Stop
-# hook looks at it. Another session's changes in a shared checkout never set it. agent is the subagent's id, or empty
-# for the main agent: the two are marked apart, because a subagent may still be at work when the main agent stops, and
-# its unfinished changes aren't the main agent's to commit.
+# mark_changed root session agent: records that this session's main agent changed files in root during the current
+# turn, so the Stop hook looks at it. Another session's changes in a shared checkout never set it. agent is the
+# subagent's id, or empty for the main agent: a subagent's changes aren't marked, because it may still be at work when
+# the main agent stops, and its unfinished changes aren't the main agent's to commit.
 mark_changed() {
-    suffix=changed
-    [ -z "$3" ] || suffix=changed-by-subagent
-    printf '%s\n' "$1" >"$(state_file "$1" "$2" "$suffix")"
+    [ -z "$3" ] || return 0
+    printf '%s\n' "$1" >"$(state_file "$1" "$2" changed)"
 }
 
-# was_changed root session: whether the session, its subagents included, changed files in root during this turn.
-was_changed() {
-    [ -e "$(state_file "$1" "$2" changed)" ] || [ -e "$(state_file "$1" "$2" changed-by-subagent)" ]
-}
-
-# clear_changed session: forgets what the session changed, in every project, as a new turn starts.
+# clear_changed session: forgets what the session changed, in every project, as a new turn starts. A mark left by an
+# earlier version of these hooks for a subagent's changes goes too.
 clear_changed() {
     rm -f "$(state_dir)"/*."$1".changed "$(state_dir)"/*."$1".changed-by-subagent
 }

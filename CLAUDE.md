@@ -1,10 +1,10 @@
 # static-checks
 
-Claude Code hooks that run a project's own static checks while Claude works: `lint-file` on each edited file and `check` before Claude finishes, or, in a project with a `pre-commit` task, a reminder to commit. They are live in every session, installed as a plugin from this checkout, so a broken commit here reaches every session once the plugin is updated.
+Claude Code hooks that send Claude back to commit what it changed in a project with a `pre-commit` task, which runs its checks from a git pre-commit hook, so work left uncommitted would go unchecked. They are live in every session, installed as a plugin from this checkout, so a broken commit here reaches every session once the plugin is updated.
 
 ## Checks
 
-The git pre-commit hook, `.githooks/pre-commit`, which `task setup` turns on, runs `task pre-commit`. That task refuses to run while the working tree has unstaged changes or untracked files, so commit with `git add -A && git commit -m "…"`. The hooks here leave alone a project with a `pre-commit` task, this one included.
+The git pre-commit hook, `.githooks/pre-commit`, which `task setup` turns on, runs `task pre-commit`. That task refuses to run while the working tree has unstaged changes or untracked files, so commit with `git add -A && git commit -m "…"`.
 
 The pre-commit hook runs only ShellCheck: the tests build throwaway projects with devbox, Task and git and take about a minute, so only `test:all` runs them. Because the hooks are live in every session, run `devbox run -- task check`, which runs the tests, before committing any change to `hooks/` or `scripts/`.
 

@@ -1,7 +1,7 @@
 {
   "name": "static-checks",
-  "description": "Hooks that run a project's own static checks: lint-file on each edited file, and check before Claude finishes. In a project that checks on commit, they have Claude commit its work instead.",
-  "version": "0.7.0",
+  "description": "Hooks that send Claude back to commit what it changed in a project that runs its checks from a git pre-commit hook.",
+  "version": "0.8.0",
   "author": {
     "name": "Ian Flanagan"
   },
