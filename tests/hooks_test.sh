@@ -1,5 +1,5 @@
 #!/bin/sh
-# Behaviour of the hooks, against throwaway projects using real devbox, Task and git. Run with `devbox run -- task test`.
+# Behaviour of the hooks, against throwaway projects using real devbox, Task and git. Run with `devbox run -- task test:all`.
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 lint_hook=$root/scripts/lint-edited-file.sh

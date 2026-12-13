@@ -1,25 +1,70 @@
 version: '3'
 
+includes:
+  # The agent worktree pool: task agent:start, agent:land, agent:status.
+  agent:
+    taskfile: ~/projects/agent-worktrees/Taskfile.agent.yml
+    optional: true
+
 tasks:
   setup:
-    desc: Let direnv load the devbox environment
+    desc: Use the committed git hooks, and let direnv load the devbox environment
     cmds:
+      # The pre-commit hook runs task pre-commit. Git reads a relative hooks path from the
+      # top of the working tree, so each agent slot runs its own copy of .githooks.
+      - git config core.hooksPath .githooks
       - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
 
-  check:
-    desc: ShellCheck, then the tests
+  pre-commit:
+    desc: With everything staged, fix what the fixers can, lint, analyze, run the unit tests and stage the fixes; the git pre-commit hook runs it
+    # The fixers and checks work on the files on disk, not the index, so what
+    # is committed must be exactly the working tree: no unstaged change and no
+    # untracked file that isn't ignored.
+    preconditions:
+      - sh: git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]
+        msg: 'Unstaged or untracked changes: run git add -A, then commit again'
     cmds:
+      - task: fix
       - task: lint
-      - task: test
+      - task: analyze
+      - task: test:unit
+      # Stage what the fixers changed, so it goes into the commit; git reads
+      # the index again after the hook.
+      - git add -A
+
+  check:
+    desc: For CI. Fail where a fixer would change a file, lint, analyze and run every test; changes nothing
+    cmds:
+      - task: fix:check
+      - task: lint
+      - task: analyze
+      - task: test:all
+
+  fix:
+    desc: Apply every fixer's fixes; there are none, since the scripts are formatted by hand
+    cmds: []
+
+  fix:check:
+    desc: Run every fixer without fixing; there are none, since the scripts are formatted by hand
+    cmds: []
 
   lint:
+    desc: Check the project's own rules; there are none yet
+    cmds: []
+
+  analyze:
     desc: ShellCheck every shell script
     cmds:
       - shellcheck --external-sources scripts/*.sh
       - shellcheck --external-sources tests/*_test.sh
 
-  test:
-    desc: Run the shunit2 tests, or just the test files given after --
+  test:unit:
+    desc: Run the fast tests; there are none, since the shunit2 tests build throwaway projects with devbox, Task and git, take about 60 seconds, and so run in test:all
+    cmds: []
+
+  test:all:
+    desc: Run every test, the shunit2 tests against throwaway projects, or just the test files given after --
+    aliases: [test]
     vars:
       FILES: '{{if .CLI_ARGS_LIST}}{{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}{{else}}tests/*_test.sh{{end}}'
     cmds:
