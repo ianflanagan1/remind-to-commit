@@ -10,7 +10,7 @@ after_bash_hook=$root/scripts/mark-bash-changes.sh
 
 setUp() {
     work=$(mktemp --directory)
-    export STATIC_CHECKS_STATE_DIR="$work/state"
+    export REMIND_TO_COMMIT_STATE_DIR="$work/state"
     project=$work/project
     mkdir -p "$project/src"
     log=$work/log
@@ -235,7 +235,7 @@ test_uncommitted_edits_by_a_subagent_do_not_send_the_main_agent_back() {
 test_a_paused_project_does_not_send_claude_back_to_commit() {
     tasks pre-commit true
     committed
-    touch "$project/.git/static-checks-stop-paused"
+    touch "$project/.git/remind-to-commit-paused"
     prompt
     bash_call 'echo change >src/new.ts'
     assertEquals '' "$(stop)"

@@ -37,7 +37,7 @@ runs_checks_on_commit() {
 require_tools() {
     for tool in jq devbox git; do
         if ! command -v "$tool" >/dev/null; then
-            echo "static-checks: $tool not found, so $1 is not running" >&2
+            echo "remind-to-commit: $tool not found, so $1 is not running" >&2
             exit 1
         fi
     done
@@ -57,7 +57,7 @@ state_file() {
 
 # state_dir: the directory the hooks keep their state in, made if missing.
 state_dir() {
-    dir=${STATIC_CHECKS_STATE_DIR:-${TMPDIR:-/tmp}/static-checks}
+    dir=${REMIND_TO_COMMIT_STATE_DIR:-${TMPDIR:-/tmp}/remind-to-commit}
     mkdir -p "$dir"
     printf '%s\n' "$dir"
 }
@@ -79,7 +79,7 @@ clear_changed() {
 
 # is_paused root: whether the Stop hook is paused in this checkout. Kept in the git dir, so it is never committed.
 is_paused() {
-    [ -e "$(git -C "$1" rev-parse --absolute-git-dir)/static-checks-stop-paused" ]
+    [ -e "$(git -C "$1" rev-parse --absolute-git-dir)/remind-to-commit-paused" ]
 }
 
 # head_tree root: the tree of root's HEAD, or nothing before the first commit.

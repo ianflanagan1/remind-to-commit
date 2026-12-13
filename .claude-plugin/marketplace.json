@@ -1,12 +1,12 @@
 {
-  "name": "static-checks",
+  "name": "remind-to-commit",
   "description": "Hooks that send Claude back to commit what it changed in a project that runs its checks from a git pre-commit hook.",
   "owner": {
     "name": "Ian Flanagan"
   },
   "plugins": [
     {
-      "name": "static-checks",
+      "name": "remind-to-commit",
       "source": "./",
       "description": "Hooks that send Claude back to commit what it changed in a project that runs its checks from a git pre-commit hook."
     }

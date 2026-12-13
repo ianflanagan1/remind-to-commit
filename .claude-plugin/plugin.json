@@ -1,11 +1,11 @@
 {
-  "name": "static-checks",
+  "name": "remind-to-commit",
   "description": "Hooks that send Claude back to commit what it changed in a project that runs its checks from a git pre-commit hook.",
   "version": "0.8.0",
   "author": {
     "name": "Ian Flanagan"
   },
-  "homepage": "https://github.com/ianflanagan1/static-checks",
-  "repository": "https://github.com/ianflanagan1/static-checks",
+  "homepage": "https://github.com/ianflanagan1/remind-to-commit",
+  "repository": "https://github.com/ianflanagan1/remind-to-commit",
   "license": "MIT"
 }

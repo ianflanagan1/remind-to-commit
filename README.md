@@ -1,4 +1,4 @@
-# static-checks
+# remind-to-commit
 
 A Claude Code plugin for projects that run their checks from a git pre-commit hook. Their checks run only when Claude commits, so work Claude leaves uncommitted is unchecked: when Claude is about to finish a turn in which it changed such a project and left changes uncommitted, the `Stop` hook sends it back to commit them, naming each project.
 
@@ -21,20 +21,20 @@ A project counts when the `Taskfile.yml` beside its `devbox.json` has a `pre-com
 - It sends Claude back once a turn. Claude may have a reason not to commit, such as a question for you or work that is blocked, and then says so and finishes.
 - It can't tell whether a commit is a coherent piece of work. Claude's instructions ask for that.
 
-To pause the `Stop` hook in one checkout, such as while a known failure waits on other work, create `static-checks-stop-paused` in its git dir: `touch "$(git rev-parse --absolute-git-dir)/static-checks-stop-paused"`. Delete the file to resume. It is never committed.
+To pause the `Stop` hook in one checkout, such as while a known failure waits on other work, create `remind-to-commit-paused` in its git dir: `touch "$(git rev-parse --absolute-git-dir)/remind-to-commit-paused"`. Delete the file to resume. It is never committed.
 
 ## Install
 
-Point hooks in `~/.claude/settings.json` at the scripts in a clone, as the hooks table above lists them: `bash "$HOME/projects/claude/static-checks/scripts/mark-edited-file.sh"` for `PostToolUse` (matcher `Edit|Write|MultiEdit|NotebookEdit`), `snapshot-before-bash.sh` for `PreToolUse` (matcher `Bash`), `mark-bash-changes.sh` for both `PostToolUse` and `PostToolUseFailure` (matcher `Bash`), `commit-before-stop.sh` for `Stop` (timeout 120) and `record-turn-start.sh` for `UserPromptSubmit`. Changes to the scripts then apply at once.
+Point hooks in `~/.claude/settings.json` at the scripts in a clone, as the hooks table above lists them: `bash "$HOME/projects/claude/remind-to-commit/scripts/mark-edited-file.sh"` for `PostToolUse` (matcher `Edit|Write|MultiEdit|NotebookEdit`), `snapshot-before-bash.sh` for `PreToolUse` (matcher `Bash`), `mark-bash-changes.sh` for both `PostToolUse` and `PostToolUseFailure` (matcher `Bash`), `commit-before-stop.sh` for `Stop` (timeout 120) and `record-turn-start.sh` for `UserPromptSubmit`. Changes to the scripts then apply at once.
 
 Or install it as a plugin:
 
 ```
-/plugin marketplace add ~/projects/claude/static-checks
-/plugin install static-checks@static-checks
+/plugin marketplace add ~/projects/claude/remind-to-commit
+/plugin install remind-to-commit@remind-to-commit
 ```
 
-Claude Code runs a cached copy, so after changing a hook bump `version` in `.claude-plugin/plugin.json`, then run `/plugin marketplace update static-checks` and `/plugin update static-checks@static-checks`.
+Claude Code runs a cached copy, so after changing a hook bump `version` in `.claude-plugin/plugin.json`, then run `/plugin marketplace update remind-to-commit` and `/plugin update remind-to-commit@remind-to-commit`.
 
 It needs `jq`, `git` and `devbox` on `PATH`. Without them the `Stop` hook reports an error rather than silently not reminding.
 

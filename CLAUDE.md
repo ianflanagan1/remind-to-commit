@@ -1,4 +1,4 @@
-# static-checks
+# remind-to-commit
 
 Claude Code hooks that send Claude back to commit what it changed in a project with a `pre-commit` task, which runs its checks from a git pre-commit hook, so work left uncommitted would go unchecked. They are live in every session, installed as a plugin from this checkout, so a broken commit here reaches every session once the plugin is updated.
 
@@ -20,6 +20,6 @@ Run each as `devbox run -- task <name>`:
 | `pre-commit` | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, then `git add -A`; the hook and `task agent:land` run it |
 | `check` | `fix:check`, `lint`, `analyze`, `test:all`; for CI, and before any change to `hooks/` or `scripts/` |
 
-Parallel agent sessions each work in a slot of the agent worktree pool (`task agent:start`; see `~/projects/agent-worktrees/README.md`), configured by `.agent-worktrees.toml`. A slot is at `~/agent-worktrees/claude/static-checks/slot-NN`, so a path to anything outside the repository must not be relative.
+Parallel agent sessions each work in a slot of the agent worktree pool (`task agent:start`; see `~/projects/agent-worktrees/README.md`), configured by `.agent-worktrees.toml`. A slot is at `~/agent-worktrees/claude/remind-to-commit/slot-NN`, so a path to anything outside the repository must not be relative.
 
 @~/projects/agent-worktrees/AGENT.md
