@@ -14,7 +14,7 @@ A project counts when the `Taskfile.yml` beside its `devbox.json` has a `pre-com
 
 ## What sends Claude back
 
-- It covers every such project Claude changed during the turn, not only the one the session is in, so work in an agent worktree or another repository counts. Outside the session's own project it sees only changes made with an edit tool, not those a Bash command made.
+- It covers every such project Claude changed during the turn, not only the one the session is in, so work in a pool worktree or another repository counts. Outside the session's own project it sees only changes made with an edit tool, not those a Bash command made.
 - It counts only a turn in which this session changed files in the project, through an edit tool or a Bash command. In a checkout that several sessions share, another session's half-finished work never sends Claude back. Another session's edit made while one of this session's Bash commands runs counts as this session's. A change made by a background command after the turn ends, or by a tool other than Edit, Write, MultiEdit, NotebookEdit or Bash, isn't seen.
 - It ignores a project whose working tree, untracked files included, matches `HEAD` or the tree as the turn started, so uncommitted work from before the turn doesn't count if the turn changed nothing there. It works this out with a scratch git index, leaving the real one alone; outside a git repo it doesn't run.
 - It ignores changes made by a subagent, which may still be running.
@@ -47,4 +47,4 @@ devbox run -- task check   # ShellCheck, then the shunit2 tests against throwawa
 
 Before each commit the git hook runs `task pre-commit`, which runs only ShellCheck: the tests build throwaway projects with devbox, Task and git and take about a minute, so only `task check` (and `task test`) runs them. Stage everything first (`git add -A`): the git hook refuses a commit that leaves changes unstaged or files untracked. The hooks run from this checkout in every Claude Code session, so run `task check` before committing any change to `hooks/` or `scripts/`.
 
-To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/go/agent-worktrees`; the other tasks work without it.
+To run parallel Claude Code sessions, each in its own worktree, start each with `task pool:start` from the repository root. That needs the pool-worktrees repository checked out at `~/projects/go/pool-worktrees`; the other tasks work without it.

@@ -3,7 +3,7 @@
 # its checks from a git hook when Claude commits, so work left uncommitted is unchecked.
 #
 # It covers every such project the main agent changed this turn, not only the one the session is in, since it may be
-# working in an agent worktree or another repository. A project counts only when this session changed files in it,
+# working in a pool worktree or another repository. A project counts only when this session changed files in it,
 # through Edit, Write, MultiEdit or NotebookEdit (marked by mark-edited-file.sh) or through a Bash command that changed
 # the working tree (marked by mark-bash-changes.sh), and only when its working tree, untracked files included, differs
 # both from HEAD and from the tree as the turn started (recorded by record-turn-start.sh). So another session's
