@@ -5,8 +5,8 @@
 # same one the pre-commit hook runs, here on the rebased tree.
 land_verify = "pre-commit"
 
-# Each watched lockfile's setup command, run in a slot when the lockfile
-# differs from the one the slot last ran it for.
+# Each watched lockfile's setup command, run on acquire when the lockfile
+# differs from the one it last ran for.
 [[lockfiles]]
 path = "devbox.lock"
 run = "devbox install"
