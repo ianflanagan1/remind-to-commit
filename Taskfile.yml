@@ -19,9 +19,20 @@ tasks:
     cmds:
       - task: setup:once-per-main-or-stack-worktree
 
+  setup:pool-worktree:
+    desc: Set up a pool worktree; task pool:acquire runs it, and task pool:land when a watched lockfile changed
+    cmds:
+      - task: setup:dependencies
+
+  setup:dependencies:
+    desc: Install what devbox.lock lists; part of every worktree's setup, and task pool:land runs it in the worktree it landed on
+    cmds:
+      - if command -v devbox >/dev/null; then devbox install; fi
+
   setup:once-per-main-or-stack-worktree:
     desc: What the main worktree and each stack worktree need of their own; part of setup and setup:stack-worktree
     cmds:
+      - task: setup:dependencies
       - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
 
   setup:once-per-clone:
