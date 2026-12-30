@@ -8,12 +8,28 @@ includes:
 
 tasks:
   setup:
-    desc: Use the committed git hooks, and let direnv load the devbox environment
+    desc: Set up the main worktree, once after cloning (safe to re-run)
+    aliases: [setup:main-worktree]
+    cmds:
+      - task: setup:once-per-main-or-stack-worktree
+      - task: setup:once-per-clone
+
+  setup:stack-worktree:
+    desc: Set up a new stack worktree; stack-worktrees new runs it
+    cmds:
+      - task: setup:once-per-main-or-stack-worktree
+
+  setup:once-per-main-or-stack-worktree:
+    desc: What the main worktree and each stack worktree need of their own; part of setup and setup:stack-worktree
+    cmds:
+      - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
+
+  setup:once-per-clone:
+    desc: What every worktree of a clone shares; part of setup
     cmds:
       # The pre-commit hook runs task pre-commit. Git reads a relative hooks path from the
       # top of the working tree, so each pool worktree runs its own copy of .githooks.
       - git config core.hooksPath .githooks
-      - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
 
   pre-commit:
     desc: With everything staged, fix what the fixers can, lint, analyze, run the unit tests and stage the fixes; the git pre-commit hook runs it
