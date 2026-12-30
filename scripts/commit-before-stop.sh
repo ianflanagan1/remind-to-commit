@@ -7,7 +7,7 @@
 # through Edit, Write, MultiEdit or NotebookEdit (marked by mark-edited-file.sh) or through a Bash command that changed
 # the working tree (marked by mark-bash-changes.sh), and only when its working tree, untracked files included, differs
 # both from HEAD and from the tree as the turn started (recorded by record-turn-start.sh). So another session's
-# half-finished work in a shared checkout, and uncommitted work from before the turn, never send Claude back.
+# half-finished work in a shared worktree, and uncommitted work from before the turn, never send Claude back.
 #
 # It happens once a turn: Claude may have a reason not to commit, such as a question for the user, and no hook can
 # judge that.

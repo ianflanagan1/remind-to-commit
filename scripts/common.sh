@@ -44,7 +44,7 @@ require_tools() {
 }
 
 # state_file root session suffix: where the hooks keep what they know about root between runs. A suffix that belongs
-# to one turn takes the session too, so two sessions in one checkout don't read each other's.
+# to one turn takes the session too, so two sessions in one worktree don't read each other's.
 state_file() {
     dir=$(state_dir)
     key=$(printf '%s' "$1" | cksum | cut -d' ' -f1)
@@ -63,7 +63,7 @@ state_dir() {
 }
 
 # mark_changed root session agent: records that this session's main agent changed files in root during the current
-# turn, so the Stop hook looks at it. Another session's changes in a shared checkout never set it. agent is the
+# turn, so the Stop hook looks at it. Another session's changes in a shared worktree never set it. agent is the
 # subagent's id, or empty for the main agent: a subagent's changes aren't marked, because it may still be at work when
 # the main agent stops, and its unfinished changes aren't the main agent's to commit.
 mark_changed() {
@@ -77,7 +77,7 @@ clear_changed() {
     rm -f "$(state_dir)"/*."$1".changed "$(state_dir)"/*."$1".changed-by-subagent
 }
 
-# is_paused root: whether the Stop hook is paused in this checkout. Kept in the git dir, so it is never committed.
+# is_paused root: whether the Stop hook is paused in this worktree. Kept in the git dir, so it is never committed.
 is_paused() {
     [ -e "$(git -C "$1" rev-parse --absolute-git-dir)/remind-to-commit-paused" ]
 }

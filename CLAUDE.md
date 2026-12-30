@@ -1,6 +1,6 @@
 # remind-to-commit
 
-Claude Code hooks that send Claude back to commit what it changed in a project with a `pre-commit` task, which runs its checks from a git pre-commit hook, so work left uncommitted would go unchecked. They are live in every session, installed as a plugin from this checkout, so a broken commit here reaches every session once the plugin is updated.
+Claude Code hooks that send Claude back to commit what it changed in a project with a `pre-commit` task, which runs its checks from a git pre-commit hook, so work left uncommitted would go unchecked. They are live in every session, installed as a plugin from the main worktree, so a broken commit here reaches every session once the plugin is updated.
 
 ## Checks
 
